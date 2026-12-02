@@ -1,0 +1,43 @@
+
+name: Build Anything Anywhere
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '**.cs'
+      - '**.csproj'
+      - '.github/workflows/**'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '6.0.x'
+
+      - name: Find project
+        run: |
+          find . -name '*.csproj'
+
+      - name: Build project
+        run: |
+          PROJECT=$(find . -name '*.csproj' | head -n 1)
+          if [ -z "$PROJECT" ]; then
+            echo "Project file not found"
+            exit 1
+          fi
+          dotnet build "$PROJECT" -c Release
+
+      - name: Upload DLL
+        uses: actions/upload-artifact@v4
+        with:
+          name: AnythingAnywhere-DLL
+          path: '**/bin/Release/**/*.dll'
+          
