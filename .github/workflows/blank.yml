@@ -1,4 +1,5 @@
 
+
 name: Build Anything Anywhere
 
 on:
@@ -21,22 +22,25 @@ jobs:
         with:
           dotnet-version: '6.0.x'
 
-      - name: Install unzip
-        run: sudo apt-get update && sudo apt-get install -y unzip
-
       - name: Extract source ZIP
         run: |
           mkdir -p source
-          unzip -o AnythingAnywhere_Android_1.8.3_SOURCE_ONLY.zip -d source
+          ZIP=$(find . -maxdepth 2 -type f -iname '*.zip' | head -n 1)
+          if [ -z "$ZIP" ]; then
+            echo "ERROR: ZIP archive not found"
+            find . -maxdepth 3 -type f
+            exit 1
+          fi
+          echo "Found archive: $ZIP"
+          unzip -o "$ZIP" -d source
 
       - name: Find project
         run: |
           find source -name '*.csproj'
           PROJECT=$(find source -name '*.csproj' | head -n 1)
           if [ -z "$PROJECT" ]; then
-            echo "ERROR: No csproj file found"
-            echo "ZIP contents:"
-            find source -maxdepth 4 -type f
+            echo "ERROR: No project file found"
+            find source -maxdepth 5 -type f
             exit 1
           fi
           echo "PROJECT=$PROJECT" >> "$GITHUB_ENV"
