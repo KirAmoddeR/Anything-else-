@@ -1,5 +1,4 @@
 
-
 name: Build Anything Anywhere
 
 on:
@@ -25,28 +24,25 @@ jobs:
       - name: Extract source ZIP
         run: |
           mkdir -p source
-          ZIP=$(find . -maxdepth 2 -type f -iname '*.zip' | head -n 1)
+          ZIP=$(find . -maxdepth 2 -iname '*.zip' -type f | head -n 1)
           if [ -z "$ZIP" ]; then
-            echo "ERROR: ZIP archive not found"
-            find . -maxdepth 3 -type f
+            echo "ZIP not found"
             exit 1
           fi
-          echo "Found archive: $ZIP"
           unzip -o "$ZIP" -d source
 
-      - name: Find project
+      - name: Check project files
         run: |
-          find source -name '*.csproj'
-          PROJECT=$(find source -name '*.csproj' | head -n 1)
-          if [ -z "$PROJECT" ]; then
-            echo "ERROR: No project file found"
-            find source -maxdepth 5 -type f
-            exit 1
-          fi
-          echo "PROJECT=$PROJECT" >> "$GITHUB_ENV"
+          find source -maxdepth 5 -type f
 
       - name: Build project
-        run: dotnet build "$PROJECT" -c Release
+        run: |
+          PROJECT=$(find source -name '*.csproj' | head -n 1)
+          if [ -z "$PROJECT" ]; then
+            echo "Project not found"
+            exit 1
+          fi
+          dotnet build "$PROJECT" -c Release -p:TargetFramework=net6.0
 
       - name: Upload DLL
         uses: actions/upload-artifact@v4
@@ -54,4 +50,5 @@ jobs:
           name: AnythingAnywhere-DLL
           path: source/**/bin/Release/**/*.dll
           if-no-files-found: error
+          
           
